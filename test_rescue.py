@@ -250,6 +250,102 @@ class Tests(unittest.TestCase):
             ui.back()
             self.assertIsNone(ui.network_row)
 
+    def test_receiver_feedback(self):
+        for payload in (b'VERIFY 4\nVERIFIED\n', b'VERIFY 99\n', b'VERIF', b'invalid\n'):
+            reader, writer = os.pipe()
+            with os.fdopen(writer,'wb') as out:
+                out.write(payload)
+            report = Mock()
+            with os.fdopen(reader,'rb') as control:
+                if payload.endswith(b'VERIFIED\n'):
+                    source.verification_feedback(control,5,report)
+                    report.assert_called_once_with('Verify',4,5)
+                else:
+                    with self.assertRaises(ValueError):
+                        source.verification_feedback(control,5,report)
+
+    def test_receiver_ack_after_readback(self):
+        meta, payload = self.wire('image').split(b'\n',1)
+        stream = json.dumps(dict(json.loads(meta),feedback=True)).encode()+b'\n'+payload
+        proc = Mock(stdout=io.BytesIO(stream))
+        proc.wait.return_value = 0
+        with patch.object(backup,'read_parts',side_effect=ValueError('bad readback')):
+            with self.assertRaisesRegex(ValueError,'bad readback'):
+                backup.receive(proc,'image',self.dest)
+        proc.stdin.write.assert_not_called()
+        proc.stdout.seek(0)
+        path = backup.receive(proc,'image',self.dest)
+        self.assertNotIn('feedback',backup.manifest(path))
+        calls = [call.args[0] for call in proc.stdin.write.call_args_list]
+        self.assertTrue(calls[0].startswith(b'VERIFY '))
+        self.assertEqual(calls[-1],b'VERIFIED\n')
+
+    def test_linux_display_protocol(self):
+        if not KIT or not sys.platform.startswith('linux') or os.geteuid() != 0:
+            self.skipTest('Needs Linux peer credentials and root sender')
+        sys.path.insert(0,str(KIT))
+        import progress
+        address = b'\0rescue-gr2-test-' + os.urandom(8)
+        with patch.object(source,'PROGRESS_ADDRESS',address), patch.object(progress,'PROGRESS_ADDRESS',address):
+            with contextlib.closing(progress.Listener()) as observer:
+                with source.Reporter('image','SSH') as report:
+                    report('Copy',1,5)
+                    report('Verify',2,3)
+                self.assertEqual(list(observer.poll()), [
+                    ('image','SSH','Scan',0,0), ('image','SSH','Copy',1,5),
+                    ('image','SSH','Verify',2,3), ('image','SSH','Verified',0,0), None])
+                with self.assertRaises(ValueError), source.Reporter('data','USB'):
+                    raise ValueError('cancel')
+                self.assertEqual(list(observer.poll())[-2],('data','USB','Failed',0,0))
+            with source.Reporter('data','USB') as report:
+                self.assertIsNone(report.sock)
+
+    def test_backup_lock(self):
+        if not KIT:
+            self.skipTest('Run build.py for package checks')
+        sys.path.insert(0,str(KIT))
+        import panel
+        with patch.object(panel,'drive_list',return_value=[((self.dest,2),5000)]):
+            ui = panel.Console(Mock())
+            ui.activate()
+            ui.contact(('down',3,800,510))
+            ui.observe(('image','SSH','Copy',42,100))
+            self.assertFalse(ui.fingers)
+            self.assertIsNone(ui.pending)
+            for phase in ('Copy','Verify'):
+                ui.observe(('image','SSH',phase,42,100))
+                ui.panel(('button','MAC',True))
+                ui.panel(('turn','OP',-1))
+                ui.panel(('button','OP_PUSH',True))
+                ui.contact(('down',0,80,120))
+                ui.contact(('up',0,80,120))
+                ui.back()
+                self.assertEqual(ui.index,1)
+                self.assertIsNone(ui.pending)
+                screen = Mock()
+                ui.draw(screen)
+                self.assertIn('42.0%', [call.args[0] for call in screen.text.call_args_list])
+            ui.executor.submit.assert_not_called()
+            ui.observe(None)
+            self.assertIsNone(ui.external)
+            self.assertTrue(ui.locked())
+            ui.unlock_at = 0
+            self.assertFalse(ui.locked())
+            ui.start(Mock(),True)
+            ui.job.done.return_value = False
+            ui.panel(('button','SETTINGS',True))
+            ui.panel(('button','SETTINGS',False))
+            ui.tick()
+            self.assertFalse(ui.cancel.is_set())
+            ui.panel(('button','SETTINGS',True))
+            ui.cancel_since -= 3
+            ui.tick()
+            self.assertTrue(ui.cancel.is_set())
+            ui.job.done.return_value = True
+            ui.tick()
+            self.assertFalse(ui.cancellable)
+            self.assertTrue(ui.locked())
+
     def test_panel_gestures(self):
         if not KIT:
             self.skipTest('Run build.py for package checks')

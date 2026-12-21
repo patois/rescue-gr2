@@ -6,6 +6,9 @@ import json
 import os
 from pathlib import Path
 import stat
+import socket
+import time
+import select
 import subprocess
 import struct
 import threading
@@ -236,18 +239,102 @@ def compressed(stream, size):
 FRAME = struct.Struct('!QI')
 
 
-def send(mode, out, inspect_only=False):
-    with exclusive() as disk:
+# An abstract Linux socket leaves the imaged disk untouched. Backup remains
+# fully standalone if the rescue display isn't running.
+PROGRESS_ADDRESS = b'\0rescue-gr2-progress-v1'
+
+
+class Reporter:
+    def __init__(self, mode, route):
+        self.mode, self.route = mode, route
+        self.sock = None
+        self.last = None
+        self.next_update = 0
+
+    def __enter__(self):
+        if sys.platform.startswith('linux') and os.geteuid() == 0:
+            try:
+                self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+                self.sock.setblocking(False)
+                self.sock.connect(PROGRESS_ADDRESS)
+                if peer_uid(self.sock) != 0:
+                    self.close()
+            except OSError:
+                self.close()
+        self('Scan', 0, 0)
+        return self
+
+    def __call__(self, stage, done, total):
+        if self.sock is None:
+            return
+        now = time.monotonic()
+        if self.last == stage and now < self.next_update:
+            return
+        self.last = stage
+        self.next_update = now + .25
+        try:
+            self.sock.send(json.dumps([self.mode,self.route,stage,done,total]).encode())
+        except BlockingIOError:
+            pass
+        except OSError:
+            self.close()
+
+    def close(self):
+        if self.sock is not None:
+            self.sock.close()
+            self.sock = None
+
+    def __exit__(self, exc, *_):
+        self('Failed' if exc else 'Verified', 0, 0)
+        self.close()
+
+
+def peer_uid(sock):
+    return struct.unpack('3i',sock.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))[1]
+
+
+def verification_feedback(control, stored, report):
+    # No paths or commands are accepted from the receiver.
+    pending = b''
+    while True:
+        require(select.select([control], [], [], 180)[0], 'Receiver verification timed out')
+        chunk = os.read(control.fileno(), 128)
+        require(chunk, 'Receiver disconnected')
+        pending += chunk
+        while b'\n' in pending:
+            line, pending = pending.split(b'\n', 1)
+            if line == b'VERIFIED':
+                return
+            require(line.startswith(b'VERIFY ') and line[7:].isdigit(), 'Invalid verification response')
+            count = int(line[7:])
+            require(0 <= count <= stored, 'Invalid verification count')
+            report('Verify', count, stored)
+        require(len(pending) < 64, 'Invalid verification response')
+
+
+def send(mode, out, inspect_only=False, control=None):
+    with exclusive() as disk, (contextlib.nullcontext() if inspect_only
+                               else Reporter(mode,'SSH')) as report:
         size, stream = plan(mode, disk, inspect_only)
-        out.write(json.dumps(header(mode, size)).encode()+b'\n')
+        meta = header(mode, size)
+        if not inspect_only and control is not None and report.sock is not None:
+            meta['feedback'] = True
+        out.write(json.dumps(meta).encode()+b'\n')
         out.flush()
         if inspect_only:
             return
         digest = hashlib.sha256()
+        stored = 0
+        report('Copy', 0, size)
         for done, block in compressed(stream, size):
             digest.update(block)
             out.write(FRAME.pack(done, len(block)))
             out.write(block)
+            stored += len(block)
+            report('Copy', done, size)
         out.write(FRAME.pack(size, 0))
         out.write(digest.hexdigest().encode()+b'\n')
         out.flush()
+        if meta.get('feedback'):
+            report('Verify', 0, stored)
+            verification_feedback(control, stored, report)

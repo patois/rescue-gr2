@@ -11,7 +11,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 CLI = ['rescue.py','source.py','service.py','backup.py','network.py','usb_network.py']
-FILES = CLI + ['launch.sh','panel.py']
+FILES = CLI + ['launch.sh','panel.py','progress.py']
 PANEL = ['__init__','graphics','hardware','touch','panel_input']
 SOURCE = FILES + ['prepare.py','build.py','launcher-lock.json','test_rescue.py','README.md','NOTICE.md','.gitignore']
 

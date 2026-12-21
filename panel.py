@@ -18,6 +18,7 @@ from gr2launcher.touch import Touch
 from gr2launcher.hardware import Reader
 from gr2launcher.panel_input import PanelInput
 import network
+import progress as display
 
 INK = (14, 23, 33)
 PANE = (26, 40, 54)
@@ -47,7 +48,7 @@ def drive_list():
 
 
 class Console:
-    def __init__(self, executor, net=None):
+    def __init__(self, executor, net=None, observer=None):
         self.executor = executor
         self.index = 0
         self.drive = None
@@ -60,6 +61,10 @@ class Console:
         self.exit = False
         self.fingers = {}
         self.message = [ACTIONS[0][1], 'Select to review before saving.']
+        self.observer = observer
+        self.external = None
+        self.started = self.unlock_at = 0
+        self.cancel_since = None
         self.net = net
         self.network_row = None
         self.toggle = None
@@ -86,10 +91,47 @@ class Console:
         self.fingers.clear()
         self.cancel.clear()
         self.cancellable = cancellable
+        if cancellable:
+            self.started = time.monotonic()
+            self.progress = ('Scan',0,0)
         self.message = ['Working. Keep power and USB connected.']
         self.job = self.executor.submit(action)
 
+    def locked(self):
+        return self.cancellable or self.external is not None or time.monotonic() < self.unlock_at
+
+    def release(self):
+        self.fingers.clear()
+        self.cancel_since = None
+        self.unlock_at = time.monotonic() + .4
+
+    def observe(self, event):
+        if event is None:
+            if self.external is not None:
+                self.message = ['Backup connection closed.', 'Check the backup destination.']
+                self.external = None
+                self.release()
+            return
+        mode,route,phase,done,total = event
+        if phase in ('Verified','Failed'):
+            self.external = None
+            self.message = (['Checks passed.', 'Confirm file at destination.']
+                            if phase == 'Verified' else ['Backup failed or was cancelled.'])
+            self.release()
+            return
+        if self.external is None:
+            self.index = int(mode == 'image')
+            self.pending = self.network_row = self.toggle = None
+            self.fingers.clear()
+            self.started = time.monotonic()
+        self.external = event
+
     def tick(self):
+        if self.observer:
+            for event in self.observer.poll():
+                self.observe(event)
+        if self.cancellable and self.cancel_since and time.monotonic()-self.cancel_since >= 2:
+            self.cancel.set()
         if self.net:
             self.net.tick(time.monotonic())
         if self.job and self.job.done():
@@ -98,6 +140,8 @@ class Console:
                 self.message = result if isinstance(result, list) else [str(result)]
             except Exception as exc:
                 self.message = ['Action stopped', str(exc)]
+            if self.cancellable:
+                self.release()
             self.job = self.progress = None
             self.cancellable = False
             self.fingers.clear()
@@ -107,29 +151,27 @@ class Console:
                 self.drive = None
 
     def back(self):
+        if self.locked():
+            return
         self.fingers.clear()
         if self.network_row is not None:
             if self.toggle is None:
                 self.network_row = None
             self.toggle = None
             return
-        if self.job:
-            if self.cancellable:
-                self.cancel.set()
-                self.message = ['Cancelling. Wait for the operation to stop.']
-        else:
+        if not self.job:
             self.pending = None
             self.message = ['Select an action.']
 
     def select(self, index):
-        if not self.job:
+        if not self.job and not self.locked():
             self.pending = self.network_row = self.toggle = None
             self.index = index % len(ACTIONS)
             self.fingers.clear()
             self.message = [ACTIONS[self.index][1]]
 
     def activate(self):
-        if self.job:
+        if self.job or self.locked():
             return
         self.fingers.clear()
         if self.network_row is not None:
@@ -160,7 +202,7 @@ class Console:
                             else ['Projects / user files / settings /', 'app data and launcher preferences.'])
             self.message.append('Write and verify on '+drive[0].name+'?')
             def save():
-                path = backup.local(drive, mode, self.progress_update)
+                path = backup.local(drive, mode, self.progress_update, notify=False)
                 return ['Backup verified', path.name]
             self.pending = save, True
         elif idx == 2:
@@ -202,6 +244,13 @@ class Console:
 
     def panel(self, event):
         kind, name, value = event
+        if self.locked():
+            if self.cancellable:
+                if kind == 'recovery':
+                    self.cancel.set()
+                if kind == 'button' and name == 'SETTINGS':
+                    self.cancel_since = time.monotonic() if value else None
+            return
         if kind == 'recovery':
             self.back()
             if name == 'stock' and not self.job:
@@ -219,6 +268,8 @@ class Console:
                 self.select(BUTTONS.index(name))
 
     def move(self, delta):
+        if self.locked():
+            return
         if self.network_row is None:
             self.select(self.index + delta)
         else:
@@ -227,6 +278,8 @@ class Console:
             self.fingers.clear()
 
     def contact(self, event):
+        if self.locked():
+            return
         kind, ident, x, y = event
         zone = None
         if self.network_row is not None:
@@ -291,6 +344,20 @@ class Console:
 
     def draw(self, s):
         s.clear(INK)
+        if self.external:
+            mode,route,*counts = self.external
+            dest = 'SSH  /  COMPUTER' if route == 'SSH' else 'USB DRIVE  /  COMMAND LINE'
+            display.draw(s,mode,dest,counts,self.started,'CANCEL FROM THE TERMINAL THAT STARTED THIS BACKUP')
+            s.present()
+            return
+        if self.cancellable:
+            hint = ('CANCELLING - PLEASE WAIT' if self.cancel.is_set() else
+                    'KEEP HOLDING MENU TO CANCEL' if self.cancel_since else
+                    'HOLD MENU FOR TWO SECONDS TO CANCEL')
+            display.draw(s,'image' if self.index else 'data',str(self.drive[0]),
+                         self.progress,self.started,hint)
+            s.present()
+            return
         if self.network_row is not None:
             self.draw_network(s)
             s.present()
@@ -313,14 +380,8 @@ class Console:
         lines = [line for text in self.message for line in textwrap.wrap(text, width=36)]
         for i, line in enumerate(lines[:5]):
             s.text(line, 550, 287+i*23, 2, GOLD if self.pending else MUTED, 37)
-        if self.progress:
-            phase, done, total = self.progress
-            s.text(phase+'  '+gib(done)+' / '+gib(total), 550, 401, 2, TEAL)
-            s.rect(550, 431, 446, 8, PANE)
-            if total:
-                s.rect(550, 431, int(446*done/total), 8, TEAL)
         s.rect(550, 470, 191, 70, PANE)
-        s.text('CANCEL' if self.pending or self.cancellable else 'WAIT' if self.job else 'BACK', 590, 494, 3, WHITE)
+        s.text('CANCEL' if self.pending else 'WAIT' if self.job else 'BACK', 590, 494, 3, WHITE)
         s.rect(755, 470, 241, 70, GOLD if self.pending else TEAL if not self.job else PANE)
         s.text('CONFIRM' if self.pending else 'WORKING' if self.job else 'SELECT',
                811, 494, 3, MUTED if self.job else INK)
@@ -343,7 +404,13 @@ def run():
         touch = own(Touch())
         screen = own(SDL())
         net = own(network.controls(Path(__file__).resolve().parent))
-        console = Console(stack.enter_context(ThreadPoolExecutor(max_workers=1)), net)
+        try:
+            observer = own(display.Listener())
+        except OSError:
+            observer = None
+        console = Console(stack.enter_context(ThreadPoolExecutor(max_workers=1)), net, observer)
+        if observer is None:
+            console.message = ['Remote progress unavailable.', 'Follow command-line backups in the terminal.']
         ping = 0
         while not console.exit and not stopping.is_set():
             console.tick()
@@ -353,6 +420,8 @@ def run():
             for event in touch.poll_contacts():
                 console.contact(event)
             for event in screen.events():
+                if console.locked():
+                    continue
                 if event[0] == 'quit':
                     console.back()
                     if not console.job:

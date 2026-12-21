@@ -11,12 +11,13 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 import base64
 import zlib
 import shlex
 import getpass
 
-from source import BLOCK, FRAME, compressed, exclusive, header, plan, require
+from source import BLOCK, FRAME, Reporter, compressed, exclusive, header, plan, require
 
 PART = 1024**3
 RESERVE = 16 * 1024**2
@@ -103,7 +104,7 @@ def join(folder, target, progress=emit):
             raise
 
 
-def save(destination, info, stream, progress=emit, finish=None, *, split=True):
+def save(destination, info, stream, progress=emit, finish=None, *, split=True, verified=None):
     total = check_header(info)
     require(shutil.disk_usage(destination).free > RESERVE, 'Not enough free space')
     now = datetime.now(timezone.utc)
@@ -166,6 +167,8 @@ def save(destination, info, stream, progress=emit, finish=None, *, split=True):
             f.flush()
             os.fsync(f.fileno())
         sync_dir(folder)
+        if verified:
+            verified()
         require(not final.exists(), 'Backup destination already exists')
         folder.rename(final)
         sync_dir(destination)
@@ -214,12 +217,16 @@ def volume(selection):
         os.close(fd)
 
 
-def local(selection, mode, progress=emit):
-    with volume(selection) as dest, exclusive() as disk:
-        progress('Scan', 0, 0)
+def local(selection, mode, progress=emit, *, notify=True):
+    observer = Reporter(mode, 'USB') if notify else contextlib.nullcontext(emit)
+    with volume(selection) as dest, exclusive() as disk, observer as report:
+        def update(stage, done, total):
+            progress(stage, done, total)
+            report(stage, done, total)
+        update('Scan', 0, 0)
         size, stream = plan(mode, disk)
         with contextlib.closing(compressed(stream, size)) as blocks:
-            path = save(dest, header(mode, size), blocks, progress)
+            path = save(dest, header(mode, size), blocks, update)
         return selection[0] / path.name
 
 
@@ -227,6 +234,7 @@ def receive(proc, mode, destination, progress=emit, *, split=True):
     incoming = proc.stdout
     info = json.loads(incoming.readline(4096))
     size = check_header(info)
+    feedback = info.pop("feedback", False)
     require(info['mode'] == mode, 'Unexpected source mode')
 
     def chunks():
@@ -242,15 +250,33 @@ def receive(proc, mode, destination, progress=emit, *, split=True):
             require(len(data) == length, 'Interrupted SSH block')
             yield done, data
 
+    def complete():
+        if feedback:
+            proc.stdin.write(b'VERIFIED\n')
+            proc.stdin.close()
+        require(incoming.read(1) == b'' and proc.wait() == 0, 'Remote backup failed')
+
     def finish(digest):
-        require(incoming.readline(66) == digest.encode()+b'\n' and incoming.read(1) == b'',
+        require(incoming.readline(66) == digest.encode()+b'\n',
                 'Missing or invalid remote checksum')
-        require(proc.wait() == 0, 'Remote backup failed')
+        if not feedback:
+            complete()
+
+    next_update = 0
+
+    def update(stage, done, total):
+        nonlocal next_update
+        progress(stage, done, total)
+        if feedback and stage == 'Verify' and time.monotonic() >= next_update:
+            proc.stdin.write(f'VERIFY {done}\n'.encode())
+            proc.stdin.flush()
+            next_update = time.monotonic()+.5
 
     if destination is None:
         require(incoming.read(1) == b'' and proc.wait() == 0, 'Remote inspection failed')
         return info
-    return save(destination, info, chunks(), progress, finish, split=split)
+    return save(destination, info, chunks(), update, finish, split=split,
+                verified=complete if feedback else None)
 
 
 def pull(host, mode, destination, progress=emit, auth='password', *, split=False):
@@ -261,7 +287,7 @@ def pull(host, mode, destination, progress=emit, auth='password', *, split=False
         code = __loader__.get_data(str(Path(__file__).with_name('source.py')))
     else:
         code = Path(__file__).with_name('source.py').read_bytes()
-    code += f'\nsend({mode!r},sys.stdout.buffer,{destination is None!r})\n'.encode()
+    code += f'\nsend({mode!r},sys.stdout.buffer,{destination is None!r},sys.stdin.buffer.raw)\n'.encode()
     encoded = base64.b64encode(zlib.compress(code)).decode()
     script = f"import base64,zlib;exec(zlib.decompress(base64.b64decode('{encoded}')))"
     command = ['/usr/bin/python3', '-I', '-B', '-c', script]
@@ -277,7 +303,9 @@ def pull(host, mode, destination, progress=emit, auth='password', *, split=False
     with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
         try:
             proc.stdin.write(secret)
-            proc.stdin.close()
+            proc.stdin.flush()
+            if destination is None:
+                proc.stdin.close()
             return receive(proc, mode, destination, progress, split=split)
         finally:
             if proc.poll() is None:
