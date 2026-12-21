@@ -4,6 +4,16 @@ Back up a GR-2 to a USB drive or pull the backup to a computer over SSH. Use the
 
 **Recovery boundary** — the USB menu needs Linux, the existing modified firmware boot hook, working USB mounting and the system Python/SDL libraries. It cannot start a machine whose bootloader or Linux installation has failed. SSH commands need a running system with a reachable SSH server. Nothing here flashes firmware, writes disk images to storage devices or automatically restores files. Do not factory-reset a unit to try this tool.
 
+## Rescue screens
+
+Choose **User data** for projects, samples and settings. The examples below show a USB destination, an SSH transfer and the network settings. The capacity, progress and connection values are illustrative.
+
+[![Rescue menu with User data highlighted and a sample USB destination](docs/screenshots/menu.png)](docs/screenshots/menu.png)
+
+| Track a backup to a computer | Manage USB networking and SSH |
+| --- | --- |
+| [![User data backup to a computer over SSH at 62.5 percent](docs/screenshots/progress.png)](docs/screenshots/progress.png) | [![USB networking controls for the current session and rescue startup](docs/screenshots/network.png)](docs/screenshots/network.png) |
+
 ## Back up to a computer
 
 Use a trusted Linux or macOS computer with Python 3.11+ and OpenSSH. The reader runs in memory on the GR-2 over an ordinary SSH connection. No copying a tool to the GR-2 or enabling an SSH server on the computer is necessary. Use the SSH alias configured on your computer, or replace `gr2` with `gr2@10.55.0.1` if that address appears in the rescue menu. Check the SSH host key before trusting a new device.

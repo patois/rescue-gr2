@@ -14,7 +14,9 @@ UPSTREAM = 'https://github.com/patois/gr2-launcher.git'
 CLI = ['rescue.py','source.py','service.py','backup.py','network.py','usb_network.py']
 FILES = CLI + ['launch.sh','panel.py','progress.py']
 PANEL = ['__init__','graphics','hardware','touch','panel_input']
-SOURCE = FILES + ['LAUNCHER-LICENSE.txt','prepare.py','build.py','launcher-lock.json','test_rescue.py','README.md','NOTICE.md','.gitignore']
+DOCS = ['README.md', 'NOTICE.md', 'docs/screenshots/menu.png',
+        'docs/screenshots/progress.png', 'docs/screenshots/network.png']
+SOURCE = FILES + DOCS + ['LAUNCHER-LICENSE.txt','prepare.py','build.py','launcher-lock.json','test_rescue.py','.gitignore']
 
 
 def sha(data):
@@ -94,7 +96,7 @@ def main():
         subprocess.run(['bash','-n',str(folder/'launch.sh')], check=True)
         subprocess.run([sys.executable, '-B', 'test_rescue.py', str(folder)], cwd=HERE, check=True)
     usb = {'gr2-launcher/'+n:data for n,data in files.items()}
-    for name in ('README.md','NOTICE.md'):
+    for name in DOCS:
         usb[name] = (HERE/name).read_bytes()
     usb['rescue-gr2.pyz'] = (out/'rescue-gr2.pyz').read_bytes()
     release(out/'rescue-gr2-usb.zip', usb)
