@@ -1,9 +1,10 @@
 {
-  "commit": "2582d778752b83bbb5e6d853b149bfdddcbfc9f0",
+  "commit": "27d38225c87b04f1158852e3f1bfaf91985ead5a",
   "files": {
-    "APP_FORMAT.txt": "4c6d6fae839287a1ffbc5584217fb1db953067d2745eda234d9d8d27bacc6eff",
+    "APP_FORMAT.txt": "90430a5c9fa87b40d6d200020e05ef72ef3a24e62bbc0ca823d8fc1f7c26677f",
     "ENCODER_RESPONSE.md": "2e5bc9d511ead3a68faea5290265ac34b09cb72c09e1a52d565577a5328ee200",
-    "README.txt": "110a6dfc07fa4f94aa5ca7b524cd5945093e6a4464b185f7afecbb59dfe6c855",
+    "LICENSE": "26aac01d207ba38e59fa84578ba1c6330402f53535fa18706a6f6aff7cd1d247",
+    "README.txt": "cc205f561807756b8d60b087904076356cbace4330f6e7e322715e1db167732d",
     "config.json": "c28d2d0ce734f2f3352c21b03096671a2e7985f38d2ce06f5e4493f54cd80b76",
     "gr2launcher/__init__.py": "cf8780225fccf429b9e38c32655498fb6eadb9a7d1d33f808bfd2ed76cc6a84c",
     "gr2launcher/bridge.py": "1f458806370abff54d34e7a2209a41db50a2e515a8883b690090d4f6b513163d",
@@ -21,11 +22,10 @@
     "gr2launcher/supervisor.py": "cc089d7190215b2c67ae8308009163e03d1a4b8515c24903f79d6456e3907884",
     "gr2launcher/system_info.py": "7bb23ceee54e26bef04aa49fe944505c1b11c9274270d137269a3d369ecbaf60",
     "gr2launcher/touch.py": "42442501e939461c0645fea4fa92fe9206bbb268e3af0bc72d118f46c80e3a75",
-    "gr2launcher/ui.py": "e24a3e1fc160f553db436a200dc3944573125aae45529b9f0b3b665f57e300ec",
+    "gr2launcher/ui.py": "a0b46019a7af34f395a05cfa117926afdd5e9765b9493532e88d4536f5c077c2",
     "gr2launcher/usb_network.py": "518da89961576753ff8d1fb9a124a1c19f62e7e772152896af04c631673d4ecd",
     "gr2launcher/usb_recovery.py": "3f349404a877d2a3123b355c3d868ed37303a153fe76f7402d45977ab73a0b46",
     "gr2launcher/volume.py": "85471523f1154e89e30df37abb9267f4537d7eb9098eb528f6c4f5e80c7f9869",
-    "integrations/scummvm_manifest.py": "20187896c86f2392cd49b7a4e60f1631cbea4964ecad1314fecccb2f5703b44d",
     "launch.sh": "59330201464bd694f09d8a73a9a84a0b4bf98a624f7cc373d5c561f9bd958772",
     "launcher.py": "5484c65fd02c9379f75e2b7ef515aa5740eb1d8194ea6a5dc9116f8e67117af3"
   }

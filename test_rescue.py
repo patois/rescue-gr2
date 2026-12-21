@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch, Mock
 
 import backup
+import build
 import source
 import service
 import network
@@ -22,6 +23,23 @@ KIT = None
 
 def decode(path):
     return subprocess.check_output(['zstd','-qdc',str(path)])
+
+
+class LauncherInputs(unittest.TestCase):
+    def test_export_requires_complete_verified_inputs_without_network(self):
+        lock = {'commit': 'a'*40, 'files': {'LICENSE': build.sha(b'expected')}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, 'HERE', Path(tmp)), \
+                patch.object(subprocess, 'run') as run:
+            folder = Path(tmp)/'inputs'
+            folder.mkdir()
+            with self.assertRaises(FileNotFoundError):
+                build.inputs(lock, None)
+            (folder/'LICENSE').write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'Launcher input mismatch'):
+                build.inputs(lock, None)
+            (folder/'LICENSE').write_bytes(b'expected')
+            self.assertEqual(build.inputs(lock, None), {'LICENSE': b'expected'})
+            run.assert_not_called()
 
 
 class Tests(unittest.TestCase):

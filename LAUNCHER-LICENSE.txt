@@ -1,0 +1,154 @@
+GR-2 Launcher Careware Source-Available License 1.0
+SPDX identifier: LicenseRef-GR2-Launcher-Careware-Source-Available-1.0
+
+### 1. Copyright and scope
+
+Copyright (c) 2026 sdkboi. All rights not expressly granted are reserved.
+
+This license covers original GR-2 Launcher code, scripts, configuration,
+documentation and artwork in this repository and its distributions for which
+sdkboi holds the necessary licensing rights (“Covered Material”), except
+where a separate license applies. The following files remain under the MIT
+license reproduced at the end of this file.
+
+- gr2launcher/encoder_response.py
+- gr2launcher/panel_input.py
+
+Independent applications launched by GR-2 Launcher retain their own licenses.
+
+“Derivative” means a modification or derivative work of Covered Material to the extent recognized by applicable copyright law.
+“Software” means Covered Material and its Derivatives, including source and
+executable forms. Merely using the Software to create or process audio does
+not make that audio a Derivative.
+
+This license does not apply to third-party material identified under a separate
+license, and grants no rights that sdkboi does not hold. Preserve the applicable
+third-party copyright notices, licenses and permissions.
+
+### 2. Permission
+
+Subject to these conditions, you receive a worldwide, nonexclusive,
+royalty-free license under sdkboi's applicable copyright to use, reproduce,
+study, modify and distribute the Software, in source or executable form.
+
+Your own contributions remain yours. You must possess the rights needed to
+license any contributions you distribute under the terms required here.
+This license does not assign another contributor's copyright to sdkboi.
+
+### 3. Commercial use of creative output is allowed
+
+You may use the Software in paid DJ sets, performances, studios, teaching,
+commercial recording and production, monetized videos and streams, and other
+professional or commercial creative activities. You may sell, license and
+otherwise commercialize your audio, recordings and audiovisual output.
+
+Such output is not subject to this license merely because the Software was
+used to make it. These permissions do not convey rights to third-party samples,
+recordings or other material you use.
+
+### 4. Commercial exploitation of the Software is restricted
+
+Without separate written permission from sdkboi, you must not:
+
+- Sell, rent, sublicense for a fee, or charge for obtaining or accessing the
+  Software, a copy, a modification or a fork, including paid hosted access.
+- Supply the Software as part of a paid software product, subscription,
+  commercial software bundle, or hardware product sold with the Software
+  preinstalled or included as part of the purchase.
+- Use a nominally free download, compulsory donation, membership, activation
+  charge or other arrangement to evade those restrictions.
+
+Using the Software on equipment you own for the activities allowed in section 3
+is not prohibited bundling. Independently paid teaching or support is allowed
+if it does not require purchasing access to the Software. Donations must be
+optional, must not unlock software access or features, and must not purchase
+an exemption from this license.
+
+These restrictions apply only to Covered Material and its Derivatives. They
+must not be imposed on independently licensed third-party components.
+
+### 5. Source sharing and preservation of terms
+
+Whenever you distribute the Software, modified or unmodified, provide its full
+corresponding source to recipients at no charge, with the same version as the
+distributed copy. Include the preferred form for modification, your changes,
+required build and installation scripts, and information identifying and
+obtaining required dependencies. Include editable artwork source where it is
+part of Covered Material. Do not require disclosure of credentials, personal
+recordings or unrelated confidential data.
+
+For a public distribution, publish that source at a publicly accessible URL
+without payment or registration while distributing the Software and for at
+least three years after your final distribution of that version. For a private
+transfer, give the source directly to every recipient. Recipients retain the
+same redistribution rights under this license.
+
+If you make a modified version available for others to use over a network,
+provide those users with a clear, free means to obtain its corresponding
+source under these same terms, whether or not you distribute an executable.
+
+License the Covered Material in your distributed Derivatives, together with
+your modifications to that material, under this exact license. Do not replace
+these terms with a closed-source license, remove the source obligation, or
+remove the commercial-software restrictions. Independently licensed components
+retain their own licenses and obligations. This condition cannot authorize a
+combination that violates those licenses.
+
+Preserve this license and applicable attribution, including sdkboi's copyright
+notice. Clearly identify substantive modifications and their authors. Do not
+suggest that sdkboi endorses your fork or product. Independently created works
+that are not Derivatives do not become Covered Material merely through
+aggregation or ordinary use of the Software.
+
+### 6. Careware request
+
+Please consider supporting a charity you trust or doing something kind for
+someone if the Software is useful to you. This is a voluntary request, not a
+legal condition, fee, reporting duty or prerequisite for exercising permission.
+
+### 7. Earlier licenses and separate permissions
+
+This license does not withdraw permissions already granted for earlier copies
+under MIT, GPL or any other license. A recipient may continue exercising those
+permissions subject to their original conditions. This license cannot prevent
+someone from using or commercially distributing an earlier version where its
+existing license permits that activity.
+
+sdkboi may offer separate permissions for rights sdkboi controls. Such permission
+does not alter independently licensed third-party rights. No rights to
+third-party trademarks or endorsement are granted. A later license version
+does not automatically replace this version for an existing copy.
+
+### 8. Warranty, liability and termination
+
+To the extent permitted by applicable law, the Software is provided “AS IS”,
+without warranties of any kind, express or implied, including merchantability,
+fitness for a particular purpose and noninfringement. To that extent, authors
+and copyright holders are not liable for claims, damages or other liability
+arising from the Software or its use, whether in contract, tort or otherwise.
+Nothing here excludes liability that applicable law does not allow excluding.
+
+The permissions granted here terminate upon material breach of these conditions.
+Termination does not cancel rights granted by another applicable license or
+require recipients who remain compliant to surrender their own permissions.
+
+### Separate MIT license for the two modules listed in section 1
+
+Copyright (c) 2026 GR-2 launcher contributors
+SPDX-License-Identifier: MIT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

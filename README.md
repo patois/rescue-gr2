@@ -97,7 +97,13 @@ For a split disk image choose an output ending in `.img.zst`. For an older stand
 
 ## Build and validation
 
-Use Linux or macOS with Python 3.11+, Bash and zstd on PATH. The instrument supplies Python 3.11, /usr/bin/zstd, SDL2, NetworkManager and systemd. No package installation on the instrument. Run `python3 build.py --cli-only` for the standalone tool without any sibling checkout. Run `python3 build.py` to test and create all three artifacts under `dist/`. The exported source includes the pinned launcher inputs. In a development checkout use the sibling gr2-launcher Git repository or `--launcher /path/to/gr2-launcher`. The build reads the exact Git commit in `launcher-lock.json`, checks each hash and packages Python and shell source only. To change launcher revision review interface changes, update the commit and per-file hashes together, synchronize usb_network.py, remove stale exported inputs and repeat the tests. See NOTICE.md for scope and provenance.
+Use Linux or macOS with Python 3.11+, Bash and zstd on PATH. The instrument supplies Python 3.11, /usr/bin/zstd, SDL2, NetworkManager and systemd. No package installation on the instrument.
+
+- Run `python3 build.py --cli-only` for the standalone tool offline.
+- Run `python3 build.py` from a fresh clone to test and create all three artifacts under `dist/`. Git fetches only the pinned revision from [GR-2 Launcher](https://github.com/patois/gr2-launcher) into a temporary repository. The build verifies each selected file against `launcher-lock.json`. No sibling checkout is needed.
+- For an offline full build, unpack `dist/rescue-gr2-source.zip` and run `python3 build.py` inside the extracted `rescue-gr2/`. The included `inputs/` must be complete. Alternatively use `python3 build.py --launcher /path/to/gr2-launcher` with a Git repository containing the pinned commit. This reads committed files regardless of the checked-out branch.
+
+To update the pin, review interface changes, build the chosen launcher commit and copy the bundle's `SHA256SUMS.json` mapping into the lock's `files` field. Set `commit` to the full Git revision. Refresh `usb_network.py` and `LAUNCHER-LICENSE.txt` from that revision, remove stale exported inputs and repeat the tests. See [NOTICE.md](NOTICE.md) for source and license details.
 
 On a physical GR-2 running firmware 1.9.0, both sizing probes and the standalone status command worked over SSH. Synthetic data archives and six-part synthetic images were received, verified, decoded and compared byte for byte over SSH and on a FAT32 USB drive using a reduced part size. USB networking was switched off and back on with the capture PCM owner and trigger time unchanged and the receive counter advancing.
 

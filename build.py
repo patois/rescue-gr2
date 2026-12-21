@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build standalone CLI, USB tree and corresponding source with pinned local inputs."""
+"""Build standalone CLI, USB tree and corresponding source with verified launcher inputs."""
 import argparse
 import hashlib
 import json
@@ -10,10 +10,11 @@ import tempfile
 import zipfile
 
 HERE = Path(__file__).resolve().parent
+UPSTREAM = 'https://github.com/patois/gr2-launcher.git'
 CLI = ['rescue.py','source.py','service.py','backup.py','network.py','usb_network.py']
 FILES = CLI + ['launch.sh','panel.py','progress.py']
 PANEL = ['__init__','graphics','hardware','touch','panel_input']
-SOURCE = FILES + ['prepare.py','build.py','launcher-lock.json','test_rescue.py','README.md','NOTICE.md','.gitignore']
+SOURCE = FILES + ['LAUNCHER-LICENSE.txt','prepare.py','build.py','launcher-lock.json','test_rescue.py','README.md','NOTICE.md','.gitignore']
 
 
 def sha(data):
@@ -32,10 +33,17 @@ def release(path, files):
 
 
 def inputs(lock, repo):
+    if repo is None and not (HERE/'inputs').exists():
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ['git', '-C', tmp]
+            subprocess.run(git + ['init', '--quiet'], check=True)
+            subprocess.run(git + ['fetch', '--quiet', '--depth=1', '--no-tags',
+                                  UPSTREAM, lock['commit']], check=True)
+            return inputs(lock, Path(tmp))
     result = {}
     for name, expected in lock['files'].items():
         local = HERE/'inputs'/name
-        if local.is_file():
+        if repo is None:
             data = local.read_bytes()
         else:
             data = subprocess.check_output(['git','-C',str(repo),'show',lock['commit']+':'+name])
@@ -47,12 +55,18 @@ def inputs(lock, repo):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--launcher', type=Path, default=HERE.parent/'gr2-launcher')
+    parser.add_argument('--launcher', type=Path, help='use a local Git repository containing the pinned revision')
     parser.add_argument('--cli-only', action='store_true')
     args = parser.parse_args()
     base = {name:(HERE/name).read_bytes() for name in CLI}
     for name, data in base.items():
         compile(data, name, 'exec')
+    lock = json.loads((HERE/'launcher-lock.json').read_text())
+    license_text = (HERE/'LAUNCHER-LICENSE.txt').read_bytes()
+    for name, data in [('LICENSE', license_text), ('gr2launcher/usb_network.py', base['usb_network.py'])]:
+        if sha(data) != lock['files'][name]:
+            raise ValueError('Refresh the pinned launcher copy of '+name)
+    base['LAUNCHER-LICENSE.txt'] = license_text
     out = HERE/'dist'
     out.mkdir(exist_ok=True)
     release(out/'rescue-gr2.pyz', {**base, '__main__.py':base['rescue.py']})
@@ -60,11 +74,9 @@ def main():
                    check=True, stdout=subprocess.DEVNULL)
     if args.cli_only:
         return
-    lock = json.loads((HERE/'launcher-lock.json').read_text())
     kit = inputs(lock, args.launcher)
-    if kit['gr2launcher/usb_network.py'] != base['usb_network.py']:
-        raise ValueError('Refresh the standalone network module from the pinned input')
     files = {name:(HERE/name).read_bytes() for name in FILES}
+    files['LAUNCHER-LICENSE.txt'] = license_text
     for mod in PANEL:
         name = f'gr2launcher/{mod}.py'
         files[name] = kit[name]
