@@ -1,0 +1,32 @@
+{
+  "commit": "2582d778752b83bbb5e6d853b149bfdddcbfc9f0",
+  "files": {
+    "APP_FORMAT.txt": "4c6d6fae839287a1ffbc5584217fb1db953067d2745eda234d9d8d27bacc6eff",
+    "ENCODER_RESPONSE.md": "2e5bc9d511ead3a68faea5290265ac34b09cb72c09e1a52d565577a5328ee200",
+    "README.txt": "110a6dfc07fa4f94aa5ca7b524cd5945093e6a4464b185f7afecbb59dfe6c855",
+    "config.json": "c28d2d0ce734f2f3352c21b03096671a2e7985f38d2ce06f5e4493f54cd80b76",
+    "gr2launcher/__init__.py": "cf8780225fccf429b9e38c32655498fb6eadb9a7d1d33f808bfd2ed76cc6a84c",
+    "gr2launcher/bridge.py": "1f458806370abff54d34e7a2209a41db50a2e515a8883b690090d4f6b513163d",
+    "gr2launcher/brightness.py": "2bc187477812555820942f956f938474ab3570e50bee2a219a5baeb88eabed0a",
+    "gr2launcher/discovery.py": "3db05990c3e8015f780aee39c7e40e391b4fe630de0b2fb274f2460153fe2da0",
+    "gr2launcher/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5",
+    "gr2launcher/favourites.py": "bd9fa93f3743fc39f6029f0d45f6410087710d9d603955cb250befeed2404d9c",
+    "gr2launcher/file_browser.py": "773a06df9d47a609f5379b36728ab64024d8a74844fa9b010661026fc95b1c71",
+    "gr2launcher/file_manager.py": "ac9b76ef01fcbf65f2ae389272af0b1ed12480dd38e21ca0cc0bd411e2fe29ba",
+    "gr2launcher/graphics.py": "c49eb51bdbee9f020eca12afc5853bab7355e51bc593da68ff3d34d9a05770d5",
+    "gr2launcher/hardware.py": "adccd98ba9b1e6d8f3d7e241dc14c30d83cca38b629bd4feb34208c969055efe",
+    "gr2launcher/panel_input.py": "6c769c87d980c34c621e881ab8e91de58e39d8612d857ceca3ffa44a82039eea",
+    "gr2launcher/screen_test.py": "5d308ee67575bca06838b34846850a1fe577d0f19be385db9f6de0e65f02654c",
+    "gr2launcher/startup_leds.py": "12c86278bd64249617c792f5a3215238b4c650c8667eaa43806d54e7f8c1a7c2",
+    "gr2launcher/supervisor.py": "cc089d7190215b2c67ae8308009163e03d1a4b8515c24903f79d6456e3907884",
+    "gr2launcher/system_info.py": "7bb23ceee54e26bef04aa49fe944505c1b11c9274270d137269a3d369ecbaf60",
+    "gr2launcher/touch.py": "42442501e939461c0645fea4fa92fe9206bbb268e3af0bc72d118f46c80e3a75",
+    "gr2launcher/ui.py": "e24a3e1fc160f553db436a200dc3944573125aae45529b9f0b3b665f57e300ec",
+    "gr2launcher/usb_network.py": "518da89961576753ff8d1fb9a124a1c19f62e7e772152896af04c631673d4ecd",
+    "gr2launcher/usb_recovery.py": "3f349404a877d2a3123b355c3d868ed37303a153fe76f7402d45977ab73a0b46",
+    "gr2launcher/volume.py": "85471523f1154e89e30df37abb9267f4537d7eb9098eb528f6c4f5e80c7f9869",
+    "integrations/scummvm_manifest.py": "20187896c86f2392cd49b7a4e60f1631cbea4964ecad1314fecccb2f5703b44d",
+    "launch.sh": "59330201464bd694f09d8a73a9a84a0b4bf98a624f7cc373d5c561f9bd958772",
+    "launcher.py": "5484c65fd02c9379f75e2b7ef515aa5740eb1d8194ea6a5dc9116f8e67117af3"
+  }
+}
