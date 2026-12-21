@@ -1,0 +1,38 @@
+name: Publish Rescue GR-2 beta
+on:
+  push:
+    tags: ['v0.1.0-beta.1']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build and verify packages
+        shell: bash
+        run: |
+          command -v zstd || sudo apt-get install -y zstd
+          python3 build.py
+          (cd dist && sha256sum -c *.sha256)
+      - name: Verify checksums and publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cd dist
+          files=(rescue-gr2-usb.zip rescue-gr2.pyz rescue-gr2-source.zip)
+          uploads=()
+          for file in "${files[@]}"; do
+            test -s "$file"
+            sha256sum "$file" > "$file.sha256"
+            sha256sum -c "$file.sha256"
+            uploads+=("$file" "$file.sha256")
+          done
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false \
+            --title "Rescue GR-2 ${GITHUB_REF_NAME#v}" --notes-file ../RELEASE_NOTES.md "${uploads[@]}"
